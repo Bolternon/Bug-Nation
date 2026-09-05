@@ -68,7 +68,7 @@ const speed = [
 	/*7*/[3,3,3],
 ];
 let bug = {
-	pos:{x:5,y:4},/*Which Maze Tile*/
+	pos:{x:7,y:4,sy:0},/*Which Maze Tile*/
 	dir:{set:0,cur:0},/*0=W;1=S;2=E;3=N*/
 	center:0,/*Distance from Center Tile (-12=S/W;0=C;11=N/E)*/
 	speed:2,/*Wait Time between Frames (RETCONNED)*/
@@ -77,7 +77,7 @@ let bug = {
 };
 let ops = [];
 class EnemyMazeAI {
-	pos = {x:1,y:1};
+	pos = {x:1,y:1,sy:0};
 	dir = {set:2,cur:1};
 	center = 0;
 	speed = Math.floor(Math.random()*7);
@@ -91,34 +91,39 @@ function mazeGame() {
 		};
 		sceneframe1 = false;
 	};
-	CTX.drawImage(
-		ROM,
-		0,
-		32,
-		336,
-		248,
-		//148-(bug.pos.x*24)-(bug.dir.cur%2==0?bug.center:0),
-		80-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0),
-		108-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0),
-		336,
-		248
-	);
-	for (let i = 0; i < ops.length; i++) {
-		CTX.drawImage(
-			ROM,32,0,16,8,
-			(152-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0)+(ops[i].pos.x*24)-Math.floor(((ops[i].pos.y*24)+(ops[i].dir.cur%2==1?ops[i].center:0))/3)+(ops[i].dir.cur%2==0?ops[i].center:0)),
-			(116-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0)+(ops[i].pos.y*24)+(ops[i].dir.cur%2==1?ops[i].center:0)),
-			16,8
-		);
-    	CTX.drawImage(
-			ROM,0,0,32,32,
-			(144-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0)+(ops[i].pos.x*24)-Math.floor(((ops[i].pos.y*24)+(ops[i].dir.cur%2==1?ops[i].center:0))/3)+(ops[i].dir.cur%2==0?ops[i].center:0)),
-			(88-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0)+(ops[i].pos.y*24)+(ops[i].dir.cur%2==1?ops[i].center:0)-ops[i].jump.t),
-			32,32
-		);
+
+
+	for (let y = 0; y < MAZE_DATA[0].data.length; y++) for (let x = 0; x < MAZE_DATA[0].data[y].length; x++) {
+		let spr = ops.filter(ops => ops.pos.x == x && ops.pos.y == y);
+		if (x == bug.pos.x && y == bug.pos.y) spr[spr.length] = bug;
+		spr.sort((a,b) => a.pos.sy - b.pos.sy)
+		
+		CTX.drawImage(ROM,
+		0+(32*tileID(MAZE_DATA[0].data[y].charAt(x))[0]),
+		128,
+		32,40,
+		(144-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0))+(24*x)-(8*y),
+		(108-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0))+(24*y)-(16*tileID(MAZE_DATA[0].data[y].charAt(x))[1]),
+		32,40);
+
+		for (let i = 0; i < spr.length; i++) {
+			if (spr[i].jump.t >= 0 && tileType(MAZE_DATA[0].data[spr[i].pos.y].charAt(spr[i].pos.x)) == "floor")
+			CTX.drawImage(
+				ROM,32,0,16,8,
+				(152-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0)+(spr[i].pos.x*24)-Math.floor(((spr[i].pos.y*24)+(spr[i].dir.cur%2==1?spr[i].center:0))/3)+(spr[i].dir.cur%2==0?spr[i].center:0)),
+				(116-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0)+(spr[i].pos.y*24)+(spr[i].dir.cur%2==1?spr[i].center:0)),
+				16,8
+			);
+			CTX.drawImage(
+				ROM,0,0,32,32,
+				(144-(bug.pos.x*24)+Math.floor(((bug.pos.y*24)+(bug.dir.cur%2==1?bug.center:0))/3)-(bug.dir.cur%2==0?bug.center:0)+(spr[i].pos.x*24)-Math.floor(((spr[i].pos.y*24)+(spr[i].dir.cur%2==1?spr[i].center:0))/3)+(spr[i].dir.cur%2==0?spr[i].center:0)),
+				(88-(bug.pos.y*24)-(bug.dir.cur%2==1?bug.center:0)+(spr[i].pos.y*24)+(spr[i].dir.cur%2==1?spr[i].center:0)-spr[i].jump.t),
+				32,32
+			);
+		};
 	};
-	CTX.drawImage(ROM,32,0,16,8,152,116,16,8);
-    CTX.drawImage(ROM,0,0,32,32,144,88-bug.jump.t,32,32);
+
+
 	for (let j = 0; j < ops.length; j++) {
 		switch (ops[j].animation.s) {
 			case "normal":{
@@ -139,6 +144,7 @@ function mazeGame() {
 							ops[j].center = -12;
 						};
 					};
+					ops[j].pos.sy = (ops[j].pos.y*24 + (ops[j].dir.cur % 2 == 1 ? ops[j].center : 0));
 					if (ops[j].center == 0) {
 						let descision = [
 							{dir:(ops[j].dir.cur+1 > 3 ? 0 : ops[j].dir.cur+1), col:!mazeCollision(ops[j].dir.cur+1, ops[j].pos.x, ops[j].pos.y, 0)},
@@ -232,6 +238,7 @@ function mazeGame() {
 					};
 				};
 			};
+			bug.pos.sy = (bug.pos.y*24 + (bug.dir.cur % 2 == 1 ? bug.center : 0));
 			if (bug.jump.b) {
 				if (bug.jump.a) {
 					if (bug.jump.t > (bug.jump.h/7)*6) bug.jump.t++;
@@ -341,20 +348,36 @@ function tileType(tile) {
 		case"o":return"floor";
 	};
 };
+function tileID(tile) {
+	switch (tile) {
+		case"x":return [0,1];
+		case"█":return [1,0];
+		case" ":
+		case"1":
+		case"2":
+		case"3":return [2,0];
+		case"o":return [3,0];
+		case"/":return [4,0];
+	};
+};
 
 /* ░▒▓█*/
 const MAZE_DATA = [
     {
         data:[
-            "xxxxxxxxxxx",
-            "x█████████x",
-            "x█x█x█x█x█x",
-            "x█████████x",
-            "x█x█x█ █x█x",
-            "x█████████x",
-            "x█x█x█x█x█x",
-            "x█████████x",
-			"xxxxxxxxxxx",
+            "xxxxxxxxxxxxxxx",
+            "x█████████████x",
+            "x█x█x█x█x█x█x█x",
+            "x█████████████x",
+            "x█x█x█x█x█x█x█x",
+            "x█████████████x",
+            "x█x█x█x█x█x█x█x",
+            "x█████████████x",
+			"xxxxxxxxxxxxx█x",
+			"      x███████x",
+			"      x█xx xx█x",
+			"      x███████x",
+			"      xxxxxxxxx",
         ],
     },
 ];
